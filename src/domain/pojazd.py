@@ -78,7 +78,7 @@ class Pojazd(ABC):
     @abstractmethod
     def oblicz_wspolczynnik_nawierzchni(self, nawierzchnia:str)->float:
         pass
-    
+    print("czesc piotrek, witam Pana profesora")
 
   
 
