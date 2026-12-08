@@ -1,3 +1,4 @@
+"""Wybrano 3 mapy torów"""
 from dataclasses import dataclass
 from PIL import Image
 from src.domain.wyjatki import NiepoprawneParametryError
