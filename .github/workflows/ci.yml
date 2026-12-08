@@ -1,4 +1,5 @@
 #tutaj powstaja automatyczne testy i paczki wydan
+#pipeline
 name: CI - Testy automatyczne
 
 on:
