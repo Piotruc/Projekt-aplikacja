@@ -89,6 +89,18 @@ DOSTEPNE_TORY = {
 }
 
 
+
+import os
+import sys
+
+
+def sciezka_zasobu(wzgledna_sciezka: str) -> str:
+    baza = getattr(sys, "_MEIPASS", os.path.abspath("."))
+    return os.path.join(baza, wzgledna_sciezka)
+
+
+
+
 class Tor:
     def __init__(self, siatka_nawierzchni: list[list[str]], konfiguracja: KonfiguracjaToru):
         if not siatka_nawierzchni or not siatka_nawierzchni[0]:
