@@ -1,32 +1,67 @@
 #tutaj powstaja automatyczne testy i paczki wydan
 #pipeline
-name: CI - Testy automatyczne
+name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ main ]
+
+permissions:
+  contents: write
 
 jobs:
-  test:
+  testy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Pobranie kodu z repozytorium
+      - name: Pobranie kodu
         uses: actions/checkout@v4
 
-      - name: Konfiguracja Pythona 3.11
+      - name: Konfiguracja Pythona
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.12'
 
-      - name: Instalacja zależności
+      - name: Instalacja bibliotek
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Uruchomienie testów pytest
-        env:
-          PYTHONPATH: .
+      - name: Uruchomienie testow jednostkowych
         run: pytest
+
+  budowanie-paczki:
+    needs: testy
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - name: Pobranie kodu
+        uses: actions/checkout@v4
+
+      - name: Konfiguracja Pythona
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalacja bibliotek i PyInstallera
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Budowanie pliku wykonywalnego gry
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --paths . --name "GraWyscigowa2D" --add-data "assets;assets" src/main.py
+
+      - name: Pakowanie paczki do archiwum ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_pkg
+          Copy-Item "dist/GraWyscigowa2D.exe" -Destination "release_pkg/"
+          Compress-Archive -Path "release_pkg/*" -DestinationPath "GraWyscigowa2D-${{ github.ref_name }}.zip"
+
+      - name: Wyslanie paczki na GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          files: GraWyscigowa2D-${{ github.ref_name }}.zip
