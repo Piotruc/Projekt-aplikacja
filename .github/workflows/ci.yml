@@ -1,5 +1,6 @@
 #tutaj powstaja automatyczne testy i paczki wydan
 #pipeline
+#gemini pomógł
 name: CI/CD Pipeline
 
 on:
