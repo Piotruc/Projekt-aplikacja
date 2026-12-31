@@ -9,18 +9,18 @@ class Pojazd(ABC):
         if not nazwa_samochodu or not nazwa_samochodu.strip():
             raise NiepoprawneParametryError("Nazwa samochodu nie moze byc pusta")
         if predkosc_max <= 0:
-            raise NiepoprawneParametryError("Predkosc maksymalna nie moze byc ujemna")
+            raise NiepoprawneParametryError("Predkosc maksymalna musi być większa od zera")
         if predkosc_skretu <= 0:
-            raise NiepoprawneParametryError("Predkosc skretu nie moze byc ujemna")
+            raise NiepoprawneParametryError("Predkosc skretu musi być większa od zera")
         if przyspieszenie <= 0:
-            raise NiepoprawneParametryError("Przyspieszenie nie moze byc ujemne")
+            raise NiepoprawneParametryError("Przyspieszenie musi być większa od zera")
 
         self._nazwa_samochodu = nazwa_samochodu
-        self._x = x
-        self._y = y
+        self._x = float(x)
+        self._y = float(y)
         self._predkosc = 0.0
         self._predkosc_max = predkosc_max
-        self._kat_obrotu = kat_obrotu
+        self._kat_obrotu = kat_obrotu % 360.0
         self._liczba_okrazen = 0
         self._przyspieszenie = przyspieszenie
         self._predkosc_skretu = predkosc_skretu
@@ -75,10 +75,24 @@ class Pojazd(ABC):
     def zalicz_okrazenie(self):
         self._liczba_okrazen += 1
 
+    def ustaw_pozycje(self, x:float, y:float)->None:
+        self._x = float(x)
+        self._y = float(y)
+
+    def ustaw_na_starcie(self, x:float, y:float, kat_obrotu:float)->None:
+
+        self.ustaw_pozycje(x,y)
+        self._kat_obrotu = kat_obrotu % 360.0
+        self._predkosc = 0.0
+        self._liczba_okrazen = 0
+
+    def zatrzymaj(self)->None:#sluzy do zatrzymania pojazdu np w przypadku wjechania w sciane lub granice mapy
+        self._predkosc = 0.0
+
     @abstractmethod
     def oblicz_wspolczynnik_nawierzchni(self, nawierzchnia:str)->float:
         pass
-    print("czesc piotrek, witam Pana profesora")
+    
 
   
 
