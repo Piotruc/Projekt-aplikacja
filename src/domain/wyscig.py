@@ -31,3 +31,23 @@ class Stanuczestnika:
     aktualna_nawierzchnia:str = "asfalt"
     czasy_okrazen: list[float] = field(default_factory=list)
 
+class Wyscig:
+    def __init__(self, tor: Tor, pojazd_1: Pojazd, pojazd_2: Pojazd, liczba_okrazen: int = 4,nazwa_1: str = "Gracz 1", nazwa_2: str = "Gracz 2"):
+
+        if liczba_okrazen <= 0:
+            raise NiepoprawneParametryError("Liczba okrazen musi być większa od zera")
+        if pojazd_1 is pojazd_2:
+            raise NiepoprawneParametryError("Pojazdy nie mogą być tym samym obiektem")
+        if not nazwa_1 or not nazwa_1.strip():
+            raise NiepoprawneParametryError("Nazwa gracza 1 nie moze byc pusta")
+        if not nazwa_2 or not nazwa_2.strip():
+            raise NiepoprawneParametryError("Nazwa gracza 2 nie moze byc pusta")
+        self._tor = tor
+        self._liczba_okrazen = liczba_okrazen
+        self._czas_wyscigu = 0.0
+        self._zwyciezca: str | None = None
+        self._zakonczony = False
+        self._uczestnicy = (StanUczestnika(nazwa=nazwa_1, pojazd=pojazd_1),StanUczestnika(nazwa=nazwa_2, pojazd=pojazd_2))
+        self.ustaw_na_starcie()              
+
+        
