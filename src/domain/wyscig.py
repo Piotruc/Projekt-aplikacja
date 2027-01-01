@@ -48,6 +48,24 @@ class Wyscig:
         self._zwyciezca: str | None = None
         self._zakonczony = False
         self._uczestnicy = (StanUczestnika(nazwa=nazwa_1, pojazd=pojazd_1),StanUczestnika(nazwa=nazwa_2, pojazd=pojazd_2))
-        self.ustaw_na_starcie()              
+        self.ustaw_na_starcie()
+
+    def _ustaw_na_starcie(self)->None: #jest to metoda wewnetrza ktorej uzwamy jej tylko w tej klasie
+        #w tej metodzie ustawiamy pojazdy na starcie w odpowiedni sposób
+        odstep = 16.0
+        kat_startowy = self._tor.kat_startowy   
+        alfa = math.radians(kat_startowy + 90.0)
+        dx = odstep * math.cos(alfa)
+        dy = odstep * math.sin(alfa)
+
+        start_x = self._tor.start_x
+        start_y = self._tor.start_y
+
+        self._uczestnicy[0].pojazd.ustaw_na_starcie(start_x-dx, start_y-dy, kat_startowy)
+        self._uczestnicy[1].pojazd.ustaw_na_starcie(start_x+dx, start_y+dy, kat_startowy)
+
+        for uczestnik in self._uczestnicy:
+            uczestnik.aktualna_nawierzchnia = self._tor.pobierz_nawierzchnie(uczestnik.pojazd.x,uczestnik.pojazd.y)
+
 
         
