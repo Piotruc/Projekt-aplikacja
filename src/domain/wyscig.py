@@ -29,6 +29,7 @@ class StanUczestnika:
     czas_koncowy: float | None = None
     aktualna_nawierzchnia:str = "asfalt"
     czasy_okrazen: list[float] = field(default_factory=list)
+    pod_prad: bool = False
 
 
 
@@ -68,5 +69,68 @@ class Wyscig:
         for uczestnik in self._uczestnicy:
             uczestnik.aktualna_nawierzchnia = self._tor.pobierz_nawierzchnie(uczestnik.pojazd.x,uczestnik.pojazd.y)
 
+    def _czy_prawidlowy_kierunek(self, kat_obrotu: float) -> bool:
+        #ta metoda sprawda czy pojazd jedzie w kierunku zgodnym z torem
+        if math.cos(math.radians(kat_obrotu - self._tor.kat_startowy)) > 0 and pojazd.predkosc > 0:
+            return True
+        else:
+            return False
 
-        
+    def aktualizuj(self, dt: float, sterowanie_1: Sterowanie, sterowanie_2: Sterowanie) -> None:
+        #ta metoda aktualizuje stan wyścigu w zależności od sterowania graczy i czasu dt
+        if self._zakonczony:
+            raise WyscigZakonczonyError("Nie można aktualizować wyścigu po jego zakończeniu")
+        if dt <= 0:
+            raise NiepoprawneParametryError("Czas dt musi byc większy od zera")
+        self._czas_wyscigu += dt
+
+        for uczestnik, sterowanie in zip(self._uczestnicy, (sterowanie_1, sterowanie_2)):
+            if uczestnik.ukonczyl:
+                continue
+            self._aktualizuj_uczestnika(uczestnik, sterowanie, dt)    
+        if all(u.ukonczyl for u in self._uczestnicy):
+            self._zakonczony = True
+
+    def _aktualizuj_uczestnika(self, uczestnik: StanUczestnika, sterowanie: Sterowanie, dt: float) -> None:
+        pojazd = uczestnik.pojazd
+        uczestnik.aktualna_nawierzchnia = self._tor.pobierz_nawierzchnie(pojazd.x, pojazd.y)
+
+        if sterowanie.gaz:
+            pojazd.przyspiesz(dt)
+        if sterowanie.hamulec:
+            pojazd.hamuj(dt)
+        if sterowanie.skret_lewo and not sterowanie.skret_prawo:
+            pojazd.skrec(-1, dt)
+        elif sterowanie.skret_prawo and not sterowanie.skret_lewo:
+            pojazd.skrec(1, dt)
+
+        pojazd.aktualizuj_pozycje(dt, uczestnik.aktualna_nawierzchnia)
+        nowe_x = max(0.0, min(pojazd.x, self._tor.szerokosc - 1.0))
+        nowe_y = max(0.0, min(pojazd.y, self._tor.wysokosc - 1.0))
+
+        if nowe_x != pojazd.x or nowe_y != pojazd.y:
+            pojazd.ustaw_pozycje(nowe_x, nowe_y)
+            pojazd.zatrzymaj()
+
+        uczestnik.aktualna_nawierzchnia = self._tor.pobierz_nawierzchnie(pojazd.x, pojazd.y)
+        uczestnik.czas_biezacego_okrazenia += dt
+
+        if self._tor.czy_na_punkcie_kontrolnym(pojazd.x, pojazd.y):
+            uczestnik.zaliczony_checkpoint = True
+
+        na_mecie = self._tor.czy_na_mecie(pojazd.x, pojazd.y)
+        dobry_kierunek = self._czy_prawidlowy_kierunek(pojazd.kat_obrotu)
+        uczestnik.pod_prad = na_mecie and not dobry_kierunek
+
+        if na_mecie and uczestnik.zaliczony_checkpoint and dobry_kierunek:
+            pojazd.zalicz_okrazenie()
+            uczestnik.czasy_okrazen.append(uczestnik.czas_biezacego_okrazenia)
+            uczestnik.czas_biezacego_okrazenia = 0.0
+            uczestnik.zaliczony_checkpoint = False
+
+            if pojazd.liczba_okrazen >= self._liczba_okrazen:
+                uczestnik.ukonczyl = True
+                uczestnik.czas_koncowy = self._czas_wyscigu
+                if self._zwyciezca is None:
+                    self._zwyciezca = uczestnik.nazwa
+                    
