@@ -70,11 +70,7 @@ class Wyscig:
             uczestnik.aktualna_nawierzchnia = self._tor.pobierz_nawierzchnie(uczestnik.pojazd.x,uczestnik.pojazd.y)
 
     def _czy_prawidlowy_kierunek(self, kat_obrotu: float) -> bool:
-        #ta metoda sprawda czy pojazd jedzie w kierunku zgodnym z torem
-        if math.cos(math.radians(kat_obrotu - self._tor.kat_startowy)) > 0 and pojazd.predkosc > 0:
-            return True
-        else:
-            return False
+        return math.cos(math.radians(kat_obrotu - self._tor.kat_startowy)) > 0
 
     def aktualizuj(self, dt: float, sterowanie_1: Sterowanie, sterowanie_2: Sterowanie) -> None:
         #ta metoda aktualizuje stan wyścigu w zależności od sterowania graczy i czasu dt
@@ -122,7 +118,7 @@ class Wyscig:
         dobry_kierunek = self._czy_prawidlowy_kierunek(pojazd.kat_obrotu)
         uczestnik.pod_prad = na_mecie and not dobry_kierunek
 
-        if na_mecie and uczestnik.zaliczony_checkpoint and dobry_kierunek:
+        if na_mecie and uczestnik.zaliczony_checkpoint and dobry_kierunek and pojazd.predkosc > 0.0:
             pojazd.zalicz_okrazenie()
             uczestnik.czasy_okrazen.append(uczestnik.czas_biezacego_okrazenia)
             uczestnik.czas_biezacego_okrazenia = 0.0
@@ -133,4 +129,36 @@ class Wyscig:
                 uczestnik.czas_koncowy = self._czas_wyscigu
                 if self._zwyciezca is None:
                     self._zwyciezca = uczestnik.nazwa
-                    
+
+
+    @property
+    def uczestnicy(self) -> tuple[StanUczestnika, StanUczestnika]:
+        return self._uczestnicy
+    @property
+    def liczba_okrazen(self) -> int:
+        return self._liczba_okrazen
+    @property 
+    def czas_wyscigu(self) -> float:
+        return self._czas_wyscigu
+    @property
+    def zwyciezca(self) -> str | None:
+        return self._zwyciezca
+    @property
+    def zakonczony(self) -> bool:
+        return self._zakonczony
+    @property
+    def tor(self) -> Tor:
+        return self._tor
+
+    def resetuj(self) -> None:
+        self._czas_wyscigu = 0.0
+        self._zwyciezca = None
+        self._zakonczony = False
+        for uczestnik in self._uczestnicy:
+            uczestnik.zaliczony_checkpoint = False
+            uczestnik.czas_biezacego_okrazenia = 0.0
+            uczestnik.ukonczyl = False
+            uczestnik.czas_koncowy = None
+            uczestnik.czasy_okrazen.clear()
+            uczestnik.pod_prad = False
+        self._ustaw_na_starcie()
