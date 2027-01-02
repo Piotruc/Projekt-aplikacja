@@ -1,25 +1,24 @@
 #klasa Wyscig łączy obiekt Tor oraz dwa obiekty Pojazd i pilnuje zasad rozgrywki
-from dataclasses import field
-from dataclasses import dataclass
+from dataclasses import field, dataclass
 import math 
-from src.domain import tor
-from src.domain.wyjatki import NiepoprawneParametryError
+from src.domain.tor import Tor
+from src.domain.wyjatki import NiepoprawneParametryError, WyscigZakonczonyError
 from src.domain.pojazd import Pojazd
-from src.domain.wyjatki import WyscigZakonczonyError
 
 
 
-@dataclass (frozen=True) #obiekt tylko do odczytu, nie trzeba generowac __init___
+@dataclass(frozen=True) #obiekt tylko do odczytu, nie trzeba generowac __init___
 class Sterowanie:
     """Flagi sterowania jednym pojazdem w pojedynczej klatce."""
 
-    gaz_: bool
-    hamulec_: bool
-    skret_lewo_: float  
-    skret_prawo_: float  
+    gaz: bool = False
+    hamulec: bool = False
+    skret_lewo: bool = False
+    skret_prawo: bool = False
+
 
 @dataclass
-class Stanuczestnika:
+class StanUczestnika:
     """Postęp pojedynczego gracza w trakcie wyścigu."""
 
     nazwa: str
@@ -31,11 +30,13 @@ class Stanuczestnika:
     aktualna_nawierzchnia:str = "asfalt"
     czasy_okrazen: list[float] = field(default_factory=list)
 
+
+
 class Wyscig:
     def __init__(self, tor: Tor, pojazd_1: Pojazd, pojazd_2: Pojazd, liczba_okrazen: int = 4,nazwa_1: str = "Gracz 1", nazwa_2: str = "Gracz 2"):
 
-        if liczba_okrazen <= 0:
-            raise NiepoprawneParametryError("Liczba okrazen musi być większa od zera")
+        if not isinstance(liczba_okrazen, int) or isinstance(liczba_okrazen, bool) or liczba_okrazen <= 0:
+            raise NiepoprawneParametryError("Liczba okrazen musi być liczbą całkowitą większą od zera")
         if pojazd_1 is pojazd_2:
             raise NiepoprawneParametryError("Pojazdy nie mogą być tym samym obiektem")
         if not nazwa_1 or not nazwa_1.strip():
@@ -48,7 +49,7 @@ class Wyscig:
         self._zwyciezca: str | None = None
         self._zakonczony = False
         self._uczestnicy = (StanUczestnika(nazwa=nazwa_1, pojazd=pojazd_1),StanUczestnika(nazwa=nazwa_2, pojazd=pojazd_2))
-        self.ustaw_na_starcie()
+        self._ustaw_na_starcie()
 
     def _ustaw_na_starcie(self)->None: #jest to metoda wewnetrza ktorej uzwamy jej tylko w tej klasie
         #w tej metodzie ustawiamy pojazdy na starcie w odpowiedni sposób
